@@ -12,8 +12,8 @@ if($_SERVER['REQUEST_METHOD'] === 'POST') {
 		ob_flush(); flush(); die();
 	}
 
-	if($_FILES['vidup']['size'] > 1024 * 1024 * 111) {
-		header('Set-Cookie: uperr=' . rawurlencode('<font color="red"><b>Error: Filesize exceeds 111 MiB</b></font>'));
+	if($_FILES['vidup']['size'] > 1024 * 1024 * $app['env']['MAXUPSIZE']) {
+		header('Set-Cookie: uperr=' . rawurlencode('<font color="red"><b>Error: Filesize exceeds ' . $app['env']['MAXUPSIZE'] . '</b></font>'));
 		header('location: /upload.php');
 		ob_flush(); flush(); die();
 	}
@@ -55,7 +55,7 @@ if($_SERVER['REQUEST_METHOD'] === 'POST') {
 	$randstr = bin2hex(random_bytes(24));
 
 	// make subfolders for performance optimization
-	$frag = substr($ransstr, 0, 2);
+	$frag = substr($randstr, 0, 2);
 	mkdir($app['env']['VIDEODIR'] . $frag);
 
 	// move video
@@ -63,7 +63,11 @@ if($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 	//------- check thumbnail mime
 
-	$pMIMEType = $finfo->file($_FILES['thumbup']['tmp_name']);
+	if ($_FILES['thumbup']['tmp_name'] ?? false) {
+		$pMIMEType = $finfo->file($_FILES['thumbup']['tmp_name']);
+	} else {
+		$pMIMEType = 'image/jpeg';
+	}
 
 	if(!(
 		$pMIMEType === 'image/jpeg' ||
@@ -72,9 +76,51 @@ if($_SERVER['REQUEST_METHOD'] === 'POST') {
 		$pMIMEType === 'image/png' ||
 		$pMIMEType === 'image/gif'
 	)) {
-		header('Set-Cookie: uperr=' . rawurlencode('<font color="red"><b>Error: Incorrect Image MIME-Type</b></font>'));
+		header('Set-Cookie: uperr=' . rawurlencode('<font color="red"><b>Error: Incorrect Image MIME-Type</b></font>'.$_FILES['thumbup']['tmp_name']));
 		header('location: /upload.php');
 		ob_flush(); flush(); die();
+	}
+
+	//------------ insert to db
+
+	// CREATE TABLE videos (
+	//id INTEGER PRIMARY KEY, username TEXT NOT NULL,
+	//videoURL TEXT NOT NULL, videoFS TEXT NOT NULL,
+	//thumbURL TEXT NOT NULL, thumbFS TEXT NOT NULL,
+	//timestamp INTEGER NOT NULL,
+	//likes INTEGER,
+	//views INTEGER,
+	//desc TEXT NOT NULL,
+	//title TEXT NOT NULL
+	//);
+
+	$stmt = $app['db']->prepare(<<<SQL
+		INSERT INTO videos (username, id, videoURL, videoFS, thumbURL, thumbFS, timestamp, likes, views, desc, title)
+		VALUES (:username, :id, :videoURL, :videoFS, :thumbURL, :thumbFS, :timestamp, 0, 0, :desc, :title)
+	SQL);
+	$stmt->bindValue(':id', random_int(PHP_INT_MIN, PHP_INT_MAX), SQLITE3_INTEGER);
+	//$stmt->bindValue(':videoURL', ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME']) . '/' . $app['env']['VIDEOPFX'] . $frag . '/' . $randstr . '.mp4', SQLITE3_TEXT);
+	$stmt->bindValue(':videoURL', $app['env']['URLPFX'] . '/' . $app['env']['VIDEOPFX'] . $frag . '/' . $randstr . '.mp4', SQLITE3_TEXT);
+	$stmt->bindValue(':videoFS', $app['env']['VIDEODIR'] . $frag . '/' . $randstr . '.mp4', SQLITE3_TEXT);
+	// thumb url currently placeholder
+	$stmt->bindValue(':thumbURL', 'place', SQLITE3_TEXT);
+	$stmt->bindValue(':thumbFS', 'place', SQLITE3_TEXT);
+	$stmt->bindValue(':timestamp', time(), SQLITE3_INTEGER);
+	$stmt->bindValue(':desc', $_POST['desc'], SQLITE3_TEXT);
+	$stmt->bindValue(':title', $_POST['title'], SQLITE3_TEXT);
+	//
+	$stmt2 = $app['db']->prepare('SELECT * FROM users WHERE username = :name');
+	$stmt2->bindValue(':name', $_COOKIE['username'] ?? '', SQLITE3_TEXT);
+	$result = $stmt2->execute();
+	$row = $result->fetchArray(SQLITE3_ASSOC);
+	//
+	if(hash_equals(create_session_id($_COOKIE['username'], $row['key'], $app['env']['TOPSECRET']), $_COOKIE['session_id'] ?? '')) {
+		$stmt->bindValue(':username', $_COOKIE['username'], SQLITE3_TEXT);
+		$stmt->execute();
+	} else {
+		// TODO: Make it env var to not let them post as guest
+		header('Set-Cookie: uperr=' . rawurlencode('<font color="red"><b>Error: Guests on this server cannot post</b></font>'));
+		header('location: /upload.php');
 	}
 }
 
