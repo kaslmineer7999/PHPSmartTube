@@ -3,6 +3,8 @@ env.php
 videos.db
 *.lock
 !composer.lock
+src/videos/*
+!src/videos/.gitkeep
 vendor/
 dist/*
 !dist/.gitkeep
@@ -12,3 +14,4 @@ dist/*
 *.tmp
 *.temp
 *.lck
+*.swp
