@@ -18,10 +18,22 @@ return [
 	//	Keep this a secret
 	'TOPSECRET' => 'EXAMPLE INPUT',
 	// String:
+	//	URL prefix. AKA: Your website URL and protocol
+	'URLPFX' => 'https://example.com',
+	// String:
+	// 	URL prefix used for video files. Keep this a constant
+	// 	Only required if using offline mode (ONLINEMODE is false), otherwise
+	// 	not used
+	'VIDEOPFX' => '/videos/',
+	// String:
 	// 	Directory used for video files. Keep this a constant
 	// 	Only required if using offline mode (ONLINEMODE is false), otherwise
 	// 	not used
 	'VIDEODIR' => $_SERVER['DOCUMENT_ROOT'] . '/videos/',
+	// String:
+	//	Directory used for thumbnail image files. Keep this a constant
+	// 	Only required if using offline mode (ONLINEMODE is false), otherwise not used
+	'THUMBPFX' => '/thumbs/',
 	// String:
 	//	Directory used for thumbnail image files. Keep this a constant
 	// 	Only required if using offline mode (ONLINEMODE is false), otherwise not used
@@ -36,5 +48,9 @@ return [
 	// String:
 	// 	Audio encoder stuff, I recomend not touching it
 	'AUDIOENODER'  => 'aac',
-	'AUDIOBITRATE' => '192k'
+	'AUDIOBITRATE' => '192k',
+	// Integer:
+	//        Maximum Upload file size allowed, of course this should be configed also in
+	//	  php.ini and/or .htacess. Value is in MiBs
+	'MAXUPSIZE' => 111
 ];
