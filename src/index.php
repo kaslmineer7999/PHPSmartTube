@@ -8,4 +8,5 @@
 <?= $app['layout']['footers'][0] ?>
 sude bar
 <?= $app['layout']['footers'][1] ?>
+<script src="/js/index.js"></script>
 <?= $app['layout']['footers'][2] ?>
