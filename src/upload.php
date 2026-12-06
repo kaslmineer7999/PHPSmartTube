@@ -4,29 +4,49 @@ $app = require __DIR__ . '/init.php';
 
 // accept=".jpg,.jpeg,.bmp,.png,.gif"
 // accept=".mkv,.mp4,.mov,.avi,.mpg,.mpeg,.mts,.wmv,.ts,.flv,.webm,.3gp"
+
+function st_report_stat($type, $stat, $isapi) {
+	// type is type of stat (ok or bad)
+	// stat is stat string
+	// isapi is if api
+
+	if(isapi === 'true') {
+		echo json_encode(array("type"=>$type, "msg"=>$stat));
+	} else {
+		$color = 'red';
+		if(type === 'ok') $color = 'lime';
+		header('Set-Cookie: uperr=' . rawurlencode('<font color="'.$color.'"><b>'.$type.': '.$stat.'</b></font>'));
+		header('location: /upload.php');
+	}
+}
+
 if($_SERVER['REQUEST_METHOD'] === 'POST') {
 	if(!extension_loaded('fileinfo')) die('fileinfo required'); // You're fucked if you don't have that
 	if(!($_FILES['vidup']['name'] ?? '')) {
-		header('Set-Cookie: uperr=' . rawurlencode('<font color="red"><b>Error: Video file is not present</b></font>'));
-		header('location: /upload.php');
+//		header('Set-Cookie: uperr=' . rawurlencode('<font color="red"><b>Error: Video file is not present</b></font>'));
+//		header('location: /upload.php');
+		st_report_stat('bad', 'Video file is not present', $_GET['api']);
 		ob_flush(); flush(); die();
 	}
 
 	if($_FILES['vidup']['size'] > 1024 * 1024 * $app['env']['MAXUPSIZE']) {
-		header('Set-Cookie: uperr=' . rawurlencode('<font color="red"><b>Error: Filesize exceeds ' . $app['env']['MAXUPSIZE'] . '</b></font>'));
-		header('location: /upload.php');
+//		header('Set-Cookie: uperr=' . rawurlencode('<font color="red"><b>Error: Filesize exceeds ' . $app['env']['MAXUPSIZE'] . '</b></font>'));
+//		header('location: /upload.php');
+		st_report_stat('bad', 'filesize exceeds '.$app['env']['MAXUPSIZE'], $_GET['api']);
 		ob_flush(); flush(); die();
 	}
 
 	if(!(trim($_POST['title'] ?? ''))) {
-		header('Set-Cookie: uperr=' . rawurlencode('<font color="red"><b>Error: Title is not present</b></font>'));
-		header('location: /upload.php');
+//		header('Set-Cookie: uperr=' . rawurlencode('<font color="red"><b>Error: Title is not present</b></font>'));
+//		header('location: /upload.php');
+		st_report_stat('bad', 'Title is not present', $_GET['api']);
 		ob_flush(); flush(); die();
 	}
 
 	if($_FILES['vidup']['error'] ?? 1 !== 0) {
-		header('Set-Cookie: uperr=' . rawurlencode('<font color="red"><b>Error: Unknown uploading error happened. Code=' . $_FILES['vidup']['error'] . '</b></font>'));
-		header('location: /upload.php');
+//		header('Set-Cookie: uperr=' . rawurlencode('<font color="red"><b>Error: Unknown uploading error happened. Code=' . $_FILES['vidup']['error'] . '</b></font>'));
+//		header('location: /upload.php');
+		st_report_stat('bad', 'Unknown uploading error happened. Code='.$_FILES['vidup']['error'], $_GET['api']);
 		ob_flush(); flush(); die();
 	}
 
@@ -47,8 +67,9 @@ if($_SERVER['REQUEST_METHOD'] === 'POST') {
 		$MIMEType === 'video/webm' ||
 		$MIMEType === 'video/3gpp'
 	)) {
-		header('Set-Cookie: uperr=' . rawurlencode('<font color="red"><b>Error: Incorrect Video MIME-Type</b></font>'));
-		header('location: /upload.php');
+//		header('Set-Cookie: uperr=' . rawurlencode('<font color="red"><b>Error: Incorrect Video MIME-Type</b></font>'));
+//		header('location: /upload.php');
+		st_report_stat('bad', 'Incorrect video Mime-type', $_GET['api']);
 		 ob_flush(); flush(); die();
 	}
 
@@ -76,8 +97,9 @@ if($_SERVER['REQUEST_METHOD'] === 'POST') {
 		$pMIMEType === 'image/png' ||
 		$pMIMEType === 'image/gif'
 	)) {
-		header('Set-Cookie: uperr=' . rawurlencode('<font color="red"><b>Error: Incorrect Image MIME-Type</b></font>'.$_FILES['thumbup']['tmp_name']));
-		header('location: /upload.php');
+//		header('Set-Cookie: uperr=' . rawurlencode('<font color="red"><b>Error: Incorrect Image MIME-Type</b></font>'.$_FILES['thumbup']['tmp_name']));
+//		header('location: /upload.php');
+		st_report_stat('bad', 'Incorrect Image MIME-type', $_GET['api']);
 		ob_flush(); flush(); die();
 	}
 
@@ -119,9 +141,12 @@ if($_SERVER['REQUEST_METHOD'] === 'POST') {
 		$stmt->execute();
 	} else {
 		// TODO: Make it env var to not let them post as guest
-		header('Set-Cookie: uperr=' . rawurlencode('<font color="red"><b>Error: Guests on this server cannot post</b></font>'));
-		header('location: /upload.php');
+//		header('Set-Cookie: uperr=' . rawurlencode('<font color="red"><b>Error: Guests on this server cannot post</b></font>'));
+//		header('location: /upload.php');
+		st_report_stat('bad', 'Guest on this server cannot post', $_GET['api']);
 	}
+
+	st_report_stat('ok', 'Video uploaded scuessfully', $_GET['api']);
 }
 
 ?>
